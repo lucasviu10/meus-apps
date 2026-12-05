@@ -100,6 +100,43 @@ async function executar(e: Envio, passo: () => Promise<void>) {
   }
 }
 
+/**
+ * Lê o PDF inteiro para a memória ANTES de enviar. No Chrome do Android, enviar o arquivo
+ * direto do armazenamento às vezes falha no meio ("Failed to fetch"), porque o Chrome perde
+ * o acesso ao arquivo original. Com a cópia em memória isso não acontece.
+ */
+async function copiarParaMemoria(arquivo: File): Promise<File> {
+  try {
+    const bytes = await arquivo.arrayBuffer();
+    return new File([bytes], arquivo.name || "livro.pdf", { type: "application/pdf" });
+  } catch (err) {
+    throw new Error(
+      "Não consegui abrir o arquivo no celular. Baixe o PDF de novo para o aparelho (pasta Downloads) e tente outra vez. Detalhe: " +
+        textoDoErro(err),
+    );
+  }
+}
+
+/** Guarda o PDF na nuvem, tentando até 3 vezes se a internet falhar. */
+async function guardarPdf(e: Envio, caminho: string, copia: File) {
+  let ultimo: unknown = null;
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    atualizar(e, { mensagem: tentativa === 1 ? "Guardando o PDF na nuvem…" : `Guardando o PDF na nuvem (tentativa ${tentativa} de 3)…` });
+    try {
+      const up = await supabase.storage
+        .from("vb-pdfs")
+        // Bytes puros (sem formulário): o envio mais simples possível, que o Chrome do Android não perde.
+        .upload(caminho, new Uint8Array(await copia.arrayBuffer()), { contentType: "application/pdf", upsert: true });
+      if (!up.error) return;
+      ultimo = up.error;
+    } catch (err) {
+      ultimo = err;
+    }
+    await new Promise((r) => setTimeout(r, 1500 * tentativa));
+  }
+  throw new Error("Erro ao guardar o PDF na nuvem: " + textoDoErro(ultimo) + ". Confira a internet e toque em “Tentar de novo”.");
+}
+
 /** Começa um envio novo. Devolve o id do livro assim que ele é criado. */
 export async function enviarPdf(arquivo: File, titulo: string, autor: string): Promise<string> {
   const uid = await usuarioId();
@@ -125,11 +162,11 @@ export async function enviarPdf(arquivo: File, titulo: string, autor: string): P
 
   // Roda em segundo plano: quem chamou não espera.
   void executar(e, async () => {
+    const copia = await copiarParaMemoria(arquivo);
     const caminho = `${uid}/${livro.id}.pdf`;
-    const up = await supabase.storage.from("vb-pdfs").upload(caminho, arquivo, { contentType: "application/pdf", upsert: true });
-    if (up.error) throw new Error("Erro ao guardar o PDF: " + textoDoErro(up.error));
+    await guardarPdf(e, caminho, copia);
     await supabase.from("vb_livros").update({ pdf_caminho: caminho }).eq("id", livro.id);
-    await lerEPreparar(e, arquivo);
+    await lerEPreparar(e, copia);
   });
   return livro.id;
 }

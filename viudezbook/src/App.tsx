@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { configurado, supabase } from "./lib/supabase";
-import Login from "./telas/Login";
+import Entrando from "./telas/Entrando";
 import Biblioteca from "./telas/Biblioteca";
 import EnviarPdf from "./telas/EnviarPdf";
 import Descobrir from "./telas/Descobrir";
@@ -45,7 +45,7 @@ export default function App() {
     );
   }
   if (sessao === undefined) return <main className="tela centro"><p className="fraco">Abrindo…</p></main>;
-  if (!sessao) return <Login />;
+  if (!sessao) return <Entrando />;
 
   return (
     <>

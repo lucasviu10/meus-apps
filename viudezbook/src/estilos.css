@@ -253,3 +253,5 @@ label { font-size: 0.9rem; color: var(--fraco); }
 .faixa-tarefas .tarefa.erro .link { color: var(--erro); }
 .faixa-tarefas .tarefa.pronto .link { color: var(--ok); }
 .faixa-tarefas .icone.pequeno { min-width: 36px; min-height: 36px; font-size: 1rem; }
+.codigo { display: block; word-break: break-all; font-size: 0.8rem; padding: 8px; border-radius: 8px; background: var(--fundo); border: 1px solid var(--borda); }
+.codigo-acesso { display: flex; flex-direction: column; gap: 8px; }

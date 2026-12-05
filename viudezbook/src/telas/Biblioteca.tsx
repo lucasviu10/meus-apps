@@ -4,6 +4,40 @@ import { Livro, NOME_STATUS, Status, fmtNum } from "../lib/tipos";
 import { ir } from "../App";
 import Logo from "./Logo";
 import Capa from "./Capa";
+import { codigoDeAcesso } from "../lib/acesso";
+
+/** Código para usar a mesma biblioteca em outro celular (o app não tem login). */
+function CodigoAcesso() {
+  const [ver, setVer] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const codigo = codigoDeAcesso();
+  if (!codigo) return <p className="fraco pequeno">Sua biblioteca fica salva na nuvem, ligada a este aparelho.</p>;
+  return (
+    <div className="codigo-acesso">
+      <p className="fraco pequeno">
+        <strong>Código de acesso:</strong> guarde-o (por exemplo, mande para você mesmo no WhatsApp). Ele abre esta biblioteca em
+        outro celular ou se você limpar os dados do Chrome.
+      </p>
+      {ver ? <code className="codigo">{codigo}</code> : null}
+      <div className="acoes">
+        <button className="botao secundario" onClick={() => setVer(!ver)}>{ver ? "Esconder" : "Mostrar código"}</button>
+        <button
+          className="botao secundario"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(codigo);
+              setCopiado(true);
+            } catch {
+              setVer(true);
+            }
+          }}
+        >
+          {copiado ? "Copiado ✓" : "Copiar código"}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 type Aba = "todos" | Status | "favoritos";
 const ABAS: { id: Aba; nome: string }[] = [
@@ -90,11 +124,10 @@ export default function Biblioteca({ email }: { email: string }) {
       </header>
       {menu && (
         <div className="cartao menu">
-          <p className="fraco pequeno">Conectado como {email}</p>
+          <CodigoAcesso />
           <button className="botao secundario" onClick={() => ir("vozes")}>Comparar vozes</button>
           <button className="botao secundario" onClick={() => ir("minha-voz")}>Gravar minha voz</button>
           <button className="botao secundario" onClick={exportar}>Exportar biblioteca</button>
-          <button className="botao secundario" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       )}
 
