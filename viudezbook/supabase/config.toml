@@ -1,14 +1,17 @@
 # Configuração mínima para o Supabase CLI publicar as funções.
+# verify_jwt = false: o projeto usa as chaves de login novas (assimétricas), que a porta
+# de entrada das funções não aceita. Cada função confere o login por dentro
+# (clienteDoUsuario chama auth.getUser e devolve 401 sem login válido).
 project_id = "meus-apps"
 
 [functions.preparar-texto]
-verify_jwt = true
+verify_jwt = false
 
 [functions.coletar-livro]
-verify_jwt = true
+verify_jwt = false
 
 [functions.gerar-voz]
-verify_jwt = true
+verify_jwt = false
 
 [functions.resumir]
-verify_jwt = true
+verify_jwt = false
