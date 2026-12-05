@@ -1,4 +1,6 @@
 # Configuração mínima para o Supabase CLI publicar as funções.
+# "entrar" fica aberta (verify_jwt = true) porque é ela que cria o acesso automático.
+# As outras exigem acesso válido na porta E conferem de novo por dentro (clienteDoUsuario).
 project_id = "meus-apps"
 
 [functions.preparar-texto]
@@ -12,3 +14,6 @@ verify_jwt = true
 
 [functions.resumir]
 verify_jwt = true
+
+[functions.entrar]
+verify_jwt = false

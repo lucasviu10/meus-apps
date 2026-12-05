@@ -55,10 +55,25 @@ function resumo(l: LivroGutendex) {
   };
 }
 
+// O catálogo (Gutendex) às vezes oscila: tenta até 3 vezes antes de desistir.
 async function buscarJson(url: string) {
-  const r = await fetch(url, { headers: { "User-Agent": "Viudezbook/0.1 (app pessoal)" } });
-  if (!r.ok) throw new Error(`A fonte respondeu ${r.status}`);
-  return r.json();
+  let status = 0;
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": "Viudezbook/0.1 (app pessoal)" } });
+      if (r.ok) return r.json();
+      status = r.status;
+      if (status < 500 && status !== 429) break;
+    } catch {
+      status = 0;
+    }
+    await new Promise((ok) => setTimeout(ok, 1500 * tentativa));
+  }
+  throw new Error(
+    status >= 500 || status === 0 || status === 429
+      ? "O catálogo do Projeto Gutenberg está fora do ar agora. Tente de novo em alguns minutos."
+      : `O catálogo respondeu ${status}.`,
+  );
 }
 
 Deno.serve(async (req) => {
